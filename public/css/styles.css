@@ -1,0 +1,432 @@
+:root {
+  --brand-primary: #4338ca;
+  --brand-primary-dark: #312e81;
+  --brand-accent: #0ea5e9;
+  --surface-bg: #f1f5f9;
+  --surface-card: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-subtle: #cbd5e1;
+  --danger-bg: #fef2f2;
+  --danger-border: #dc2626;
+  --success-border: #16a34a;
+  --target-size: 44px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 48px;
+  }
+}
+
+html {
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+body {
+  background: linear-gradient(160deg, #eef2ff 0%, #f8fafc 45%, #ecfeff 100%);
+  color: var(--text-main);
+  min-height: 100dvh;
+  overflow-wrap: break-word;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  text-wrap: pretty;
+}
+
+/* Visually hidden helper for screen readers */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Minimum touch target sizes & prevent iOS Safari zoom on inputs */
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), .btn) {
+  min-block-size: var(--target-size);
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  font-size: max(1rem, 1em) !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* Form validation after interaction */
+.hint-text {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin-bottom: 0.35rem;
+}
+
+.error-msg {
+  display: none;
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: 0.35rem;
+}
+
+:is(:user-invalid, .user-invalid-fallback) {
+  border-color: var(--danger-border) !important;
+  background-color: var(--danger-bg) !important;
+}
+
+:is(:user-invalid, .user-invalid-fallback) + .error-msg,
+.field-wrapper:has(:is(:user-invalid, .user-invalid-fallback)) .error-msg {
+  display: block;
+}
+
+:is(:user-valid, .user-valid-fallback) {
+  border-color: var(--success-border) !important;
+}
+
+/* Top sticky proctor header */
+.exam-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  padding-top: max(0.65rem, env(safe-area-inset-top, 0px));
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Sticky mobile bottom navigation bar */
+.exam-bottom-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1015;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.75rem;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+}
+
+/* Cards & Question Styling */
+.glass-card {
+  background: var(--surface-card);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+}
+
+.question-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.9rem;
+  padding: 1.1rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.question-card.answered {
+  border-color: #a5b4fc;
+  background: #fafbff;
+}
+
+.q-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  background: #e0e7ff;
+  color: var(--brand-primary-dark);
+}
+
+/* Touch-friendly radio option cards for Part 2 */
+.option-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--target-size);
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 0.7rem;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  width: 100%;
+  margin: 0;
+}
+
+.option-card:hover {
+  border-color: #818cf8;
+  background: #f8fafc;
+}
+
+.option-card input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  accent-color: var(--brand-primary);
+  margin: 0;
+}
+
+.option-card:has(input[type="radio"]:checked) {
+  border-color: var(--brand-primary);
+  background: #eef2ff;
+  font-weight: 600;
+  color: var(--brand-primary-dark);
+}
+
+/* Question quick-jump pills */
+.q-nav-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.q-pill {
+  min-width: 2.35rem;
+  min-height: 2.35rem;
+  border-radius: 0.5rem;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.45rem;
+}
+
+.q-pill.is-answered {
+  background: #e0e7ff;
+  border-color: #6366f1;
+  color: #312e81;
+}
+
+.q-pill.is-current {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: #fff;
+}
+
+/* Proctor Mode: disable text selection, callout, drag */
+body.proctor-locked {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Allow typing & cursor selection only inside essay textarea while still blocking copy/paste via JS */
+body.proctor-locked textarea#linux-essay {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+/* Dynamic anti-photo watermark overlay */
+.proctor-watermark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1010;
+  opacity: 0.045;
+  overflow: hidden;
+  display: none;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  align-content: space-around;
+  gap: 3rem;
+}
+
+body.proctor-locked .proctor-watermark {
+  display: flex;
+}
+
+.proctor-watermark span {
+  transform: rotate(-28deg);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+/* Privacy shield if PrintScreen / screenshot shortcut detected */
+.privacy-shield {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #020617;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+/* Hide entire page if someone attempts Print / Print-to-PDF */
+@media print {
+  body {
+    display: none !important;
+  }
+}
+
+/* Native <dialog> modals per Modern Web Guidance */
+dialog.app-dialog {
+  border: 0;
+  border-radius: 1rem;
+  padding: 0;
+  max-width: min(92vw, 32rem);
+  width: 100%;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  background: #fff;
+  color: var(--text-main);
+}
+
+dialog.app-dialog.wide-dialog {
+  max-width: min(95vw, 56rem);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Timer pulse when < 60 seconds */
+.timer-badge {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.timer-badge.is-urgent {
+  animation: pulse-urgent 1s infinite;
+}
+
+@keyframes pulse-urgent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+/* Responsive Admin Table with @container */
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(620px, 75dvh);
+  container-type: inline-size;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.92rem;
+}
+
+.admin-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.admin-table thead th {
+  font-weight: 700;
+  color: #334155;
+  white-space: nowrap;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.admin-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: #fff;
+  font-weight: 600;
+  text-align: start;
+}
+
+@container (width < 700px) {
+  .admin-table,
+  .admin-table thead,
+  .admin-table tbody,
+  .admin-table tr,
+  .admin-table th,
+  .admin-table td {
+    display: block;
+  }
+
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    margin: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #fff;
+  }
+
+  .admin-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: #eef2ff;
+    color: var(--brand-primary-dark);
+    border-bottom: 1px solid #c7d2fe;
+  }
+
+  .admin-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: end;
+    padding: 0.55rem 0.9rem;
+  }
+
+  .admin-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: start;
+  }
+}

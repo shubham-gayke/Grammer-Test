@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin Portal &bull; Grammar &amp; Linux Exam</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- ==================== ADMIN LOGIN VIEW ==================== -->
+  <main id="admin-login-view" class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-12 col-sm-10 col-md-7 col-lg-5">
+        <div class="glass-card p-4 p-md-5">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="badge text-bg-dark px-3 py-2">
+              <i class="bi bi-shield-lock me-1" aria-hidden="true"></i> Admin Portal
+            </span>
+            <a href="/" class="btn btn-sm btn-outline-secondary">Exam Page</a>
+          </div>
+
+          <h1 class="h3 fw-bold mb-1">Administrator Sign In</h1>
+          <p class="text-secondary small mb-4">Sign in with your seeded admin credentials to view student marks and proctor logs.</p>
+
+          <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
+
+          <form id="admin-login-form" novalidate>
+            <div class="mb-3 field-wrapper">
+              <label for="admin-username" class="form-label fw-semibold">
+                Username <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <input
+                type="text"
+                class="form-control form-control-lg"
+                id="admin-username"
+                name="username"
+                autocomplete="username"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+                data-error="username-error"
+                placeholder="admin"
+              >
+              <div id="username-error" class="error-msg">
+                <span role="img" aria-label="Error">&#10060;</span> Please enter the admin username.
+              </div>
+            </div>
+
+            <div class="mb-4 field-wrapper">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="admin-password" class="form-label fw-semibold mb-0">
+                  Password <span class="text-danger" aria-hidden="true">*</span>
+                </label>
+                <button
+                  id="toggle-password"
+                  type="button"
+                  class="btn btn-sm btn-link text-decoration-none p-1"
+                  aria-pressed="false"
+                  aria-label="Show password"
+                >
+                  <i class="bi bi-eye me-1" aria-hidden="true"></i><span>Show</span>
+                </button>
+              </div>
+              <input
+                type="password"
+                class="form-control form-control-lg"
+                id="admin-password"
+                name="password"
+                autocomplete="current-password"
+                required
+                data-error="password-error"
+                placeholder="Enter password"
+              >
+              <div id="password-error" class="error-msg">
+                <span role="img" aria-label="Error">&#10060;</span> Please enter the admin password.
+              </div>
+            </div>
+
+            <button id="login-submit-btn" type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+              <i class="bi bi-box-arrow-in-right me-2" aria-hidden="true"></i> Sign In
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+  <div id="admin-dashboard-view" class="d-none">
+    <header class="exam-topbar">
+      <div class="container d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+          <div class="small text-info fw-semibold">Grammar &amp; Linux Assessment</div>
+          <h1 class="h5 fw-bold mb-0">Admin Marks Dashboard</h1>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+          <button id="refresh-btn" type="button" class="btn btn-sm btn-outline-light">
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Refresh
+          </button>
+          <a href="/api/admin/export-csv" class="btn btn-sm btn-success">
+            <i class="bi bi-download me-1" aria-hidden="true"></i> Export CSV
+          </a>
+          <a href="/" class="btn btn-sm btn-outline-info">Exam View</a>
+          <button id="logout-btn" type="button" class="btn btn-sm btn-danger">
+            <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container py-4">
+      <!-- KPI Cards -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="glass-card p-3 h-100">
+            <div class="small text-secondary fw-semibold">Total Students</div>
+            <div class="h3 fw-bold mb-0 mt-1" id="stat-total">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="glass-card p-3 h-100">
+            <div class="small text-secondary fw-semibold">Completed</div>
+            <div class="h3 fw-bold text-success mb-0 mt-1" id="stat-completed">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="glass-card p-3 h-100">
+            <div class="small text-secondary fw-semibold">Terminated (0 Marks)</div>
+            <div class="h3 fw-bold text-danger mb-0 mt-1" id="stat-terminated">0</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="glass-card p-3 h-100">
+            <div class="small text-secondary fw-semibold">Avg / Highest</div>
+            <div class="h3 fw-bold text-primary mb-0 mt-1" id="stat-scores">0 / 0</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="glass-card p-3 mb-3">
+        <search>
+          <form id="filter-form" class="row g-2 align-items-end">
+            <div class="col-12 col-md-6">
+              <label for="search-input" class="form-label small fw-semibold mb-1">Search Student (Name or Email)</label>
+              <input type="search" id="search-input" class="form-control" placeholder="Type name or email...">
+            </div>
+            <div class="col-12 col-md-4">
+              <label for="status-filter" class="form-label small fw-semibold mb-1">Filter by Status</label>
+              <select id="status-filter" class="form-select">
+                <option value="all">All Statuses</option>
+                <option value="completed">Completed</option>
+                <option value="terminated">Terminated (Proctor 0 Marks)</option>
+                <option value="in_progress">In Progress</option>
+              </select>
+            </div>
+            <div class="col-12 col-md-2">
+              <button type="button" id="clear-filters-btn" class="btn btn-outline-secondary w-100">Reset</button>
+            </div>
+          </form>
+        </search>
+      </div>
+
+      <!-- Responsive Student Marks Table -->
+      <div class="glass-card p-2 p-md-3">
+        <div class="d-flex justify-content-between align-items-center px-2 pb-2">
+          <h2 id="marks-table-caption" class="h6 fw-bold mb-0">Student Marks &amp; Proctor Summary</h2>
+          <span class="small text-secondary" id="visible-count-label">0 records</span>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="marks-table-caption" class="table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Email</th>
+                <th scope="col">Status</th>
+                <th scope="col">Tenses (/25)</th>
+                <th scope="col">Voice (/20)</th>
+                <th scope="col">Linux (/20)</th>
+                <th scope="col">Total (/65)</th>
+                <th scope="col">Switches</th>
+                <th scope="col">Submitted</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="attempts-tbody">
+              <tr>
+                <td colspan="10" class="text-center py-4 text-secondary">Loading student marks...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== DETAIL DIALOG ==================== -->
+  <dialog id="detail-dialog" class="app-dialog wide-dialog" aria-labelledby="detail-title">
+    <div class="p-3 p-md-4">
+      <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
+        <div>
+          <h1 id="detail-title" class="h5 fw-bold mb-1">Student Attempt Details</h1>
+          <div id="detail-subtitle" class="small text-secondary"></div>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-sm btn-outline-secondary" aria-label="Close details">
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+
+      <div id="detail-body" class="overflow-auto" style="max-height: 70dvh;"></div>
+    </div>
+  </dialog>
+
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/validation.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Grammar &amp; Linux Proctored Examination</title>
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <!-- Dynamic watermark during active exam -->
+  <div id="proctor-watermark" class="proctor-watermark" aria-hidden="true"></div>
+
+  <!-- Privacy shield shown briefly when screenshot/print shortcut is intercepted -->
+  <div id="privacy-shield" class="privacy-shield" hidden>
+    <i class="bi bi-shield-lock-fill text-danger display-4 mb-3" aria-hidden="true"></i>
+    <h2 class="h4 fw-bold mb-2">Proctor Security Alert</h2>
+    <p class="mb-0 text-light" data-shield-msg>Screenshots are prohibited during this examination.</p>
+  </div>
+
+  <!-- ==================== VIEW 1: ENTRY PAGE ==================== -->
+  <main id="entry-view" class="container py-4 py-md-5">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-10 col-lg-7">
+        <div class="glass-card p-3 p-sm-4 p-md-5">
+          <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <span class="badge rounded-pill text-bg-primary px-3 py-2">
+              <i class="bi bi-shield-check me-1" aria-hidden="true"></i> Proctored Assessment
+            </span>
+            <a href="/admin" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-person-lock me-1" aria-hidden="true"></i> Admin Portal
+            </a>
+          </div>
+
+          <h1 class="h2 fw-bold mb-2">English Grammar &amp; Linux Examination</h1>
+          <p class="text-secondary mb-4">
+            Enter your full name and email address to begin. Designed for mobile phones and laptops.
+          </p>
+
+          <!-- Exam Structure Overview -->
+          <div class="row g-2 mb-4">
+            <div class="col-12 col-sm-4">
+              <div class="p-3 rounded-3 bg-light border h-100">
+                <div class="small fw-semibold text-primary">Part 1 &bull; 25 Marks</div>
+                <div class="fw-bold mt-1">12 Sub-Tenses</div>
+                <div class="small text-secondary">25 medium sentences</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-4">
+              <div class="p-3 rounded-3 bg-light border h-100">
+                <div class="small fw-semibold text-primary">Part 2 &bull; 20 Marks</div>
+                <div class="fw-bold mt-1">Active &rarr; Passive</div>
+                <div class="small text-secondary">20 MCQs (4 options)</div>
+              </div>
+            </div>
+            <div class="col-12 col-sm-4">
+              <div class="p-3 rounded-3 bg-light border h-100">
+                <div class="small fw-semibold text-primary">Part 3 &bull; 20 Marks</div>
+                <div class="fw-bold mt-1">Linux Topic</div>
+                <div class="small text-secondary">Timed writing (10 min)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Strict Proctor Rules -->
+          <div class="alert alert-warning border-warning-subtle mb-4" role="note">
+            <div class="fw-bold mb-1">
+              <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true"></i> Strict Proctor Mode Rules
+            </div>
+            <ul class="mb-0 ps-3 small">
+              <li>Do <strong>not</strong> switch tabs, minimize the browser, or switch apps on your phone/laptop.</li>
+              <li>First 2 switches show strict warnings (3rd is your final warning). <strong>More than 3 switches</strong> immediately ends the exam with <strong>0 marks</strong>.</li>
+              <li>Text selection, copy/paste, right-click, and screenshots are disabled.</li>
+            </ul>
+          </div>
+
+          <div id="entry-alert" class="alert alert-danger d-none" role="alert"></div>
+
+          <form id="entry-form" novalidate>
+            <div class="mb-3 field-wrapper">
+              <label for="student-name" class="form-label fw-semibold">
+                Full Name <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <span id="name-hint" class="hint-text">Enter your full name as it should appear on the mark sheet.</span>
+              <input
+                type="text"
+                class="form-control form-control-lg"
+                id="student-name"
+                name="name"
+                autocomplete="name"
+                minlength="2"
+                maxlength="100"
+                required
+                enterkeyhint="next"
+                aria-describedby="name-hint"
+                data-error="name-error"
+                placeholder="e.g. Aarav Sharma"
+              >
+              <div id="name-error" class="error-msg">
+                <span role="img" aria-label="Error">&#10060;</span> Please enter your full name (at least 2 characters).
+              </div>
+            </div>
+
+            <div class="mb-4 field-wrapper">
+              <label for="student-email" class="form-label fw-semibold">
+                Email Address <span class="text-danger" aria-hidden="true">*</span>
+              </label>
+              <span id="email-hint" class="hint-text">Format: student@example.com (one attempt per email)</span>
+              <input
+                type="email"
+                class="form-control form-control-lg"
+                id="student-email"
+                name="email"
+                autocomplete="email"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                required
+                enterkeyhint="done"
+                aria-describedby="email-hint"
+                data-error="email-error"
+                placeholder="you@example.com"
+              >
+              <div id="email-error" class="error-msg">
+                <span role="img" aria-label="Error">&#10060;</span> Enter a valid email address in the format you@example.com.
+              </div>
+            </div>
+
+            <button id="start-exam-btn" type="submit" class="btn btn-primary btn-lg w-100 fw-semibold py-3">
+              <i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i> Start Proctored Exam
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== VIEW 2: ACTIVE EXAM ==================== -->
+  <div id="exam-view" class="d-none">
+    <!-- Sticky Top Header -->
+    <header class="exam-topbar">
+      <div class="container">
+        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+          <div class="min-w-0">
+            <div class="small text-info fw-semibold" id="topbar-part-label">Part 1 of 3 &bull; Tense Detection</div>
+            <div class="fw-bold text-truncate" id="topbar-student-name">Student</div>
+          </div>
+
+          <div class="d-flex align-items-center gap-2">
+            <span id="violation-badge" class="badge text-bg-secondary px-2 py-2">
+              <i class="bi bi-eye-fill me-1" aria-hidden="true"></i>
+              Switches: <span id="violation-count">0</span>/3
+            </span>
+
+            <span id="topbar-timer" class="badge text-bg-warning text-dark px-2 py-2 timer-badge d-none">
+              <i class="bi bi-stopwatch-fill me-1" aria-hidden="true"></i>
+              <span id="topbar-timer-text">10:00</span>
+            </span>
+          </div>
+        </div>
+        <div class="progress mt-2" style="height: 5px;" role="progressbar" aria-label="Overall exam progress">
+          <div id="overall-progress-bar" class="progress-bar bg-info" style="width: 10%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container py-3 py-md-4" style="max-width: 820px;">
+      <!-- PART 1: 25 TENSE QUESTIONS -->
+      <section id="part1-section" aria-labelledby="part1-heading">
+        <div class="glass-card p-3 p-md-4 mb-3">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <span class="badge text-bg-primary mb-1">Part 1 of 3 &bull; 25 Marks</span>
+              <h1 id="part1-heading" class="h4 fw-bold mb-1">Detect the Tense (12 Sub-Tenses)</h1>
+              <p class="small text-secondary mb-0">
+                Read each sentence carefully and choose which of the 12 sub-tenses it belongs to.
+              </p>
+            </div>
+            <span class="badge text-bg-light border text-dark fs-6" id="part1-answered-badge">0 / 25 answered</span>
+          </div>
+
+          <!-- Quick Jump Navigator -->
+          <div class="mt-3">
+            <div class="small fw-semibold text-secondary mb-2">Question Navigator</div>
+            <div id="part1-pills" class="q-nav-grid" role="navigation" aria-label="Part 1 questions"></div>
+          </div>
+        </div>
+
+        <div id="part1-questions-container" class="d-flex flex-column gap-3"></div>
+      </section>
+
+      <!-- PART 2: 20 ACTIVE TO PASSIVE -->
+      <section id="part2-section" class="d-none" aria-labelledby="part2-heading">
+        <div class="glass-card p-3 p-md-4 mb-3">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div>
+              <span class="badge text-bg-primary mb-1">Part 2 of 3 &bull; 20 Marks</span>
+              <h1 id="part2-heading" class="h4 fw-bold mb-1">Active Voice &rarr; Passive Voice</h1>
+              <p class="small text-secondary mb-0">
+                Select the grammatically accurate passive voice form for each sentence.
+              </p>
+            </div>
+            <span class="badge text-bg-light border text-dark fs-6" id="part2-answered-badge">0 / 20 answered</span>
+          </div>
+
+          <div class="mt-3">
+            <div class="small fw-semibold text-secondary mb-2">Question Navigator</div>
+            <div id="part2-pills" class="q-nav-grid" role="navigation" aria-label="Part 2 questions"></div>
+          </div>
+        </div>
+
+        <div id="part2-questions-container" class="d-flex flex-column gap-3"></div>
+      </section>
+
+      <!-- PART 3: LINUX TOPIC WITH TIMER -->
+      <section id="part3-section" class="d-none" aria-labelledby="part3-heading">
+        <div class="glass-card p-3 p-md-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <span class="badge text-bg-primary">Part 3 of 3 &bull; 20 Marks</span>
+            <div class="px-3 py-2 rounded-3 bg-warning-subtle border border-warning text-dark fw-bold timer-badge" id="part3-timer-box">
+              <i class="bi bi-alarm-fill me-1" aria-hidden="true"></i>
+              Time Left: <span id="part3-timer-text">10:00</span>
+            </div>
+          </div>
+
+          <h1 id="part3-heading" class="h4 fw-bold mb-2">Topic: Write Everything You Know About Linux</h1>
+          <p class="text-secondary small mb-3" id="part3-prompt-text">
+            Write as much meaningful knowledge about Linux as you can (architecture, kernel, commands, file permissions, distributions, shell scripting, networking, open source, etc.). Marks increase with meaningful length and depth! Your exam will auto-submit when the timer hits 00:00.
+          </p>
+
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+            <label for="linux-essay" class="form-label fw-semibold mb-0">Your Linux Answer</label>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge text-bg-light border text-dark" id="linux-word-count">0 words</span>
+              <span class="small text-muted" id="autosave-status">Auto-saved</span>
+            </div>
+          </div>
+
+          <textarea
+            id="linux-essay"
+            class="form-control"
+            rows="12"
+            placeholder="Start typing everything you know about Linux here..."
+            maxlength="30000"
+          ></textarea>
+
+          <div class="mt-3">
+            <div class="d-flex justify-content-between small text-secondary mb-1">
+              <span>Writing Progress (250+ meaningful words for full marks)</span>
+              <span id="linux-target-pct">0%</span>
+            </div>
+            <div class="progress" style="height: 8px;">
+              <div id="linux-progress-bar" class="progress-bar bg-success" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Sticky Bottom Action Bar -->
+    <nav class="exam-bottom-bar" aria-label="Exam navigation">
+      <div class="container d-flex align-items-center justify-content-between gap-2" style="max-width: 820px;">
+        <button id="prev-btn" type="button" class="btn btn-outline-secondary fw-semibold px-3">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Previous
+        </button>
+
+        <div id="bottom-page-indicator" class="small fw-semibold text-secondary text-center">Page 1 of 5</div>
+
+        <button id="next-btn" type="button" class="btn btn-primary fw-semibold px-3">
+          Next <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ==================== VIEW 3: RESULT / TERMINATED ==================== -->
+  <main id="result-view" class="container py-4 py-md-5 d-none">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-9 col-lg-7">
+        <div id="result-card" class="glass-card p-4 p-md-5 text-center"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== NATIVE MODALS (<dialog>) ==================== -->
+  <!-- Proctor Warning Dialog -->
+  <dialog id="warning-dialog" class="app-dialog" closedby="none" aria-labelledby="warning-title">
+    <div class="p-4">
+      <div class="d-flex align-items-center gap-2 text-danger mb-2">
+        <i class="bi bi-exclamation-octagon-fill fs-3" aria-hidden="true"></i>
+        <h1 id="warning-title" class="h5 fw-bold mb-0">Strict Proctor Warning</h1>
+      </div>
+      <p id="warning-body" class="mb-3"></p>
+      <div class="alert alert-danger py-2 px-3 small fw-semibold mb-3" id="warning-counter-banner"></div>
+      <form method="dialog">
+        <button type="submit" value="ack" class="btn btn-danger w-100 fw-semibold" autofocus>
+          I Understand, Return to Exam
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Confirm Start Part 3 Dialog -->
+  <dialog id="confirm-part3-dialog" class="app-dialog" aria-labelledby="part3-modal-title">
+    <div class="p-4">
+      <h1 id="part3-modal-title" class="h5 fw-bold mb-2">
+        <i class="bi bi-stopwatch text-primary me-1" aria-hidden="true"></i> Start Timed Linux Section?
+      </h1>
+      <p class="text-secondary small mb-3" id="part3-modal-summary">
+        Once you enter Part 3, a 10-minute countdown timer starts immediately and cannot be paused. You can still review Part 1 &amp; 2 answers only before starting Part 3.
+      </p>
+      <form method="dialog" class="d-flex justify-content-end gap-2">
+        <button type="submit" value="cancel" class="btn btn-outline-secondary" autofocus>Review Answers</button>
+        <button type="submit" value="confirm" class="btn btn-primary fw-semibold">Start Part 3 Timer</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Confirm Final Submit Dialog -->
+  <dialog id="confirm-submit-dialog" class="app-dialog" aria-labelledby="submit-modal-title">
+    <div class="p-4">
+      <h1 id="submit-modal-title" class="h5 fw-bold mb-2">Submit Final Exam?</h1>
+      <p class="text-secondary small mb-3" id="submit-modal-summary">
+        Are you sure you want to submit your exam? Once submitted, you cannot edit your answers.
+      </p>
+      <form method="dialog" class="d-flex justify-content-end gap-2">
+        <button type="submit" value="cancel" class="btn btn-outline-secondary" autofocus>Keep Writing</button>
+        <button type="submit" value="submit" class="btn btn-success fw-semibold">Yes, Submit Exam</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/validation.js"></script>
+  <script src="/js/proctor.js"></script>
+  <script src="/js/exam.js"></script>
+</body>
+</html>
