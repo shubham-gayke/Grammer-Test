@@ -3,6 +3,8 @@
   const SESSION_STORAGE_KEY = 'grammar_exam_session';
 
   // DOM References
+  const lockedView = document.getElementById('exam-locked-view');
+  const lockMessageHeading = document.getElementById('lock-message-heading');
   const entryView = document.getElementById('entry-view');
   const examView = document.getElementById('exam-view');
   const resultView = document.getElementById('result-view');
@@ -742,6 +744,12 @@
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.locked) {
+          entryView.classList.add('d-none');
+          lockedView.classList.remove('d-none');
+          if (lockMessageHeading) lockMessageHeading.textContent = data.error || 'Exam End !';
+          return;
+        }
         showEntryError(data.error || 'Could not start the exam.');
         startExamBtn.disabled = false;
         startExamBtn.innerHTML = '<i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i> Start Proctored Exam';
@@ -760,6 +768,23 @@
       startExamBtn.innerHTML = '<i class="bi bi-play-circle-fill me-2" aria-hidden="true"></i> Start Proctored Exam';
     }
   });
+
+  // Check exam lock status before showing entry form
+  fetch('/api/exam/status')
+    .then((r) => r.json())
+    .then((cfg) => {
+      if (cfg.grammarExamLocked) {
+        if (lockMessageHeading) lockMessageHeading.textContent = cfg.grammarLockMessage || 'Exam End !';
+        lockedView.classList.remove('d-none');
+        entryView.classList.add('d-none');
+      } else {
+        lockedView.classList.add('d-none');
+        entryView.classList.remove('d-none');
+      }
+    })
+    .catch(() => {
+      lockedView.classList.remove('d-none');
+    });
 
   // Pre-fill saved name/email if student reloads accidentally
   try {

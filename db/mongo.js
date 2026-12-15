@@ -50,6 +50,25 @@ async function connectDB() {
       await attemptsCol.createIndex({ emailNormalized: 1 }, { unique: true });
       await attemptsCol.createIndex({ updatedAt: -1 });
 
+      const cloudAttemptsCol = db.collection('cloud_attempts');
+      await cloudAttemptsCol.createIndex({ emailNormalized: 1 }, { unique: true });
+      await cloudAttemptsCol.createIndex({ updatedAt: -1 });
+
+      const settingsCol = db.collection('exam_settings');
+      await settingsCol.updateOne(
+        { _id: 'config' },
+        {
+          $setOnInsert: {
+            grammarExamLocked: true,
+            grammarLockMessage: 'Exam End !',
+            cloudExamLocked: false,
+            cloudLockMessage: 'Exam End !',
+            updatedAt: new Date()
+          }
+        },
+        { upsert: true }
+      );
+
       const adminsCol = db.collection('admins');
       await adminsCol.createIndex({ username: 1 }, { unique: true });
 

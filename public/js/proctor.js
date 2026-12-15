@@ -6,6 +6,7 @@ window.ExamProctor = (() => {
   let lastViolationAt = 0;
   let armedAt = 0;
   let reporting = false;
+  let violationEndpoint = '/api/exam/violation';
   let onWarningCallback = null;
   let onTerminatedCallback = null;
 
@@ -44,7 +45,7 @@ window.ExamProctor = (() => {
     lastViolationAt = now;
     reporting = true;
     try {
-      const res = await fetch('/api/exam/violation', {
+      const res = await fetch(violationEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionToken, reason })
@@ -110,7 +111,7 @@ window.ExamProctor = (() => {
           [JSON.stringify({ sessionToken, reason: 'Page hidden or app backgrounded' })],
           { type: 'application/json' }
         );
-        navigator.sendBeacon('/api/exam/violation', blob);
+        navigator.sendBeacon(violationEndpoint, blob);
       }
     }
   }
@@ -122,8 +123,8 @@ window.ExamProctor = (() => {
 
   function handleSelectStart(e) {
     if (!active) return;
-    // Allow cursor selection only inside the Linux essay textarea
-    if (e.target && e.target.id === 'linux-essay') return;
+    // Allow cursor selection only inside answer textareas
+    if (e.target && e.target.tagName === 'TEXTAREA') return;
     e.preventDefault();
   }
 
@@ -151,7 +152,7 @@ window.ExamProctor = (() => {
     // Block copy, cut, paste, print, save, view-source, F12
     if (e.key === 'F12' || (mod && ['c', 'x', 'v', 'p', 's', 'u', 'a'].includes(key))) {
       // Allow Ctrl+A inside textarea only
-      if (mod && key === 'a' && e.target?.id === 'linux-essay') return;
+      if (mod && key === 'a' && e.target?.tagName === 'TEXTAREA') return;
       e.preventDefault();
       if (key === 'p' || key === 's') {
         showPrivacyShield('Saving or printing exam pages is prohibited.');
@@ -180,10 +181,11 @@ window.ExamProctor = (() => {
     }
   }
 
-  function start({ token, student, initialViolations = 0, limit = 3, onWarning, onTerminated }) {
+  function start({ token, student, initialViolations = 0, limit = 3, endpoint = '/api/exam/violation', onWarning, onTerminated }) {
     sessionToken = token;
     violationCount = initialViolations;
     maxAllowed = limit;
+    violationEndpoint = endpoint;
     onWarningCallback = onWarning;
     onTerminatedCallback = onTerminated;
     active = true;

@@ -11,11 +11,25 @@ const {
   PART3_CONFIG,
   scoreLinuxEssay
 } = require('./data/questions');
+const {
+  CLOUD_EXAM_DURATION_SECONDS,
+  CLOUD_MCQS,
+  AWS_MCQS,
+  IAM_MCQS,
+  ALL_MCQS,
+  DESCRIPTIVE_QUESTIONS,
+  FINAL_MAIN_QUESTION,
+  gradeCloudMcqs
+} = require('./data/cloudQuestions');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_ALLOWED_SWITCHES = 3;
 const TOTAL_MAX_SCORE = PART1_QUESTIONS.length + PART2_QUESTIONS.length + PART3_CONFIG.maxMarks; // 25 + 20 + 20 = 65
+const CLOUD_MAX_MCQ = ALL_MCQS.length; // 40
+const CLOUD_MAX_DESC = DESCRIPTIVE_QUESTIONS.length * 5; // 25
+const CLOUD_MAX_FINAL = FINAL_MAIN_QUESTION.maxMarks; // 25
+const CLOUD_MAX_TOTAL = CLOUD_MAX_MCQ + CLOUD_MAX_DESC + CLOUD_MAX_FINAL; // 90
 
 // Derive signing secret from env or MONGODB_URI hash so sessions survive restarts consistently
 const SESSION_SECRET = process.env.SESSION_SECRET ||
@@ -147,14 +161,80 @@ function gradeAttempt(part1Answers = {}, part2Answers = {}, part3Text = '') {
   };
 }
 
+function getClientCloudQuestions() {
+  const stripMcq = ({ id, section, type, question, options }) => ({ id, section, type, question, options });
+  return {
+    durationSeconds: CLOUD_EXAM_DURATION_SECONDS,
+    cloudMcqs: CLOUD_MCQS.map(stripMcq),
+    awsMcqs: AWS_MCQS.map(stripMcq),
+    iamMcqs: IAM_MCQS.map(stripMcq),
+    descriptiveQuestions: DESCRIPTIVE_QUESTIONS.map(({ id, number, maxMarks, title, question }) => ({
+      id,
+      number,
+      maxMarks,
+      title,
+      question
+    })),
+    finalQuestion: { ...FINAL_MAIN_QUESTION },
+    maxScores: {
+      mcq: CLOUD_MAX_MCQ,
+      descriptive: CLOUD_MAX_DESC,
+      final: CLOUD_MAX_FINAL,
+      total: CLOUD_MAX_TOTAL
+    }
+  };
+}
+
+async function getExamSettings() {
+  const db = getDB();
+  const doc = await db.collection('exam_settings').findOne({ _id: 'config' });
+  return {
+    grammarExamLocked: doc ? Boolean(doc.grammarExamLocked) : true,
+    grammarLockMessage: doc?.grammarLockMessage || 'Exam End !',
+    cloudExamLocked: doc ? Boolean(doc.cloudExamLocked) : false,
+    cloudLockMessage: doc?.cloudLockMessage || 'Exam End !'
+  };
+}
+
+function computeCloudRemaining(attempt) {
+  if (!attempt.startedAt) return CLOUD_EXAM_DURATION_SECONDS;
+  const elapsed = Math.floor((Date.now() - new Date(attempt.startedAt).getTime()) / 1000);
+  return Math.max(0, CLOUD_EXAM_DURATION_SECONDS - elapsed);
+}
+
 // ---------- Page Routes ----------
 app.get('/admin', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
-// ---------- Student Exam API ----------
+app.get(['/cloud-exam', '/aws-exam'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cloud-exam.html'));
+});
+
+app.get('/grammar', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/api/exam/status', async (req, res) => {
+  try {
+    const settings = await getExamSettings();
+    res.json(settings);
+  } catch (err) {
+    console.error('Error in /api/exam/status:', err);
+    res.status(500).json({ error: 'Unable to load exam status.' });
+  }
+});
+
+// ---------- Student Exam API (Grammar & Linux) ----------
 app.post('/api/exam/start', async (req, res) => {
   try {
+    const settings = await getExamSettings();
+    if (settings.grammarExamLocked) {
+      return res.status(403).json({
+        locked: true,
+        error: settings.grammarLockMessage || 'Exam End !'
+      });
+    }
     const name = String(req.body?.name || '').trim();
     const emailRaw = String(req.body?.email || '').trim();
     const emailNormalized = emailRaw.toLowerCase();
@@ -446,6 +526,338 @@ app.post('/api/exam/submit', async (req, res) => {
   }
 });
 
+// ---------- Student Exam API (Cloud Computing, AWS Intro & IAM Service) ----------
+app.post('/api/cloud-exam/start', async (req, res) => {
+  try {
+    const settings = await getExamSettings();
+    if (settings.cloudExamLocked) {
+      return res.status(403).json({
+        locked: true,
+        error: settings.cloudLockMessage || 'Exam End !'
+      });
+    }
+
+    const name = String(req.body?.name || '').trim();
+    const emailRaw = String(req.body?.email || '').trim();
+    const emailNormalized = emailRaw.toLowerCase();
+    const deviceInfo = String(req.body?.deviceInfo || '').slice(0, 200);
+
+    if (name.length < 2 || name.length > 100) {
+      return res.status(400).json({ error: 'Please enter a valid full name (2-100 characters).' });
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    if (!emailRegex.test(emailNormalized) || emailNormalized.length > 150) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    const db = getDB();
+    const col = db.collection('cloud_attempts');
+    const existing = await col.findOne({ emailNormalized });
+
+    if (existing) {
+      if (existing.status === 'completed' || existing.status === 'terminated') {
+        return res.status(200).json({
+          allowed: false,
+          status: existing.status,
+          result: {
+            studentName: existing.studentName,
+            email: existing.email,
+            status: existing.status,
+            reviewStatus: existing.reviewStatus || 'pending_review',
+            cloudScore: existing.cloudScore || 0,
+            awsScore: existing.awsScore || 0,
+            iamScore: existing.iamScore || 0,
+            mcqScore: existing.mcqScore || 0,
+            descriptiveScore: existing.descriptiveScore,
+            finalScore: existing.finalScore,
+            totalScore: existing.totalScore,
+            maxTotalScore: CLOUD_MAX_TOTAL,
+            violations: existing.violations || 0,
+            timeUp: Boolean(existing.timeUp),
+            terminatedReason: existing.terminatedReason || null,
+            submittedAt: existing.submittedAt
+          }
+        });
+      }
+
+      return res.json({
+        allowed: true,
+        resumed: true,
+        sessionToken: existing.sessionToken,
+        student: { name: existing.studentName, email: existing.email },
+        state: {
+          currentSection: existing.currentSection || 1,
+          mcqAnswers: existing.mcqAnswers || {},
+          descriptiveAnswers: existing.descriptiveAnswers || {},
+          finalAnswer: existing.finalAnswer || '',
+          remainingSeconds: computeCloudRemaining(existing),
+          violations: existing.violations || 0,
+          maxAllowedSwitches: MAX_ALLOWED_SWITCHES
+        },
+        questions: getClientCloudQuestions()
+      });
+    }
+
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    const now = new Date();
+    const newAttempt = {
+      sessionToken,
+      studentName: name,
+      email: emailRaw,
+      emailNormalized,
+      deviceInfo,
+      status: 'in_progress',
+      reviewStatus: 'pending_review',
+      currentSection: 1,
+      mcqAnswers: {},
+      descriptiveAnswers: {},
+      finalAnswer: '',
+      cloudScore: 0,
+      awsScore: 0,
+      iamScore: 0,
+      mcqScore: 0,
+      descriptiveMarksMap: {},
+      descriptiveScore: null,
+      finalScore: null,
+      totalScore: 0,
+      maxTotalScore: CLOUD_MAX_TOTAL,
+      percentage: 0,
+      trainerFeedback: '',
+      violations: 0,
+      violationLogs: [],
+      timeUp: false,
+      terminatedReason: null,
+      startedAt: now,
+      updatedAt: now,
+      submittedAt: null,
+      gradedAt: null
+    };
+
+    await col.insertOne(newAttempt);
+
+    return res.status(201).json({
+      allowed: true,
+      resumed: false,
+      sessionToken,
+      student: { name: newAttempt.studentName, email: newAttempt.email },
+      state: {
+        currentSection: 1,
+        mcqAnswers: {},
+        descriptiveAnswers: {},
+        finalAnswer: '',
+        remainingSeconds: CLOUD_EXAM_DURATION_SECONDS,
+        violations: 0,
+        maxAllowedSwitches: MAX_ALLOWED_SWITCHES
+      },
+      questions: getClientCloudQuestions()
+    });
+  } catch (err) {
+    console.error('Error in /api/cloud-exam/start:', err);
+    return res.status(500).json({ error: 'Unable to start Cloud Exam right now.' });
+  }
+});
+
+app.post('/api/cloud-exam/save-progress', async (req, res) => {
+  try {
+    const { sessionToken, currentSection, mcqAnswers, descriptiveAnswers, finalAnswer } = req.body || {};
+    if (!sessionToken) return res.status(400).json({ error: 'Missing session token.' });
+
+    const db = getDB();
+    const col = db.collection('cloud_attempts');
+    const attempt = await col.findOne({ sessionToken });
+    if (!attempt) return res.status(404).json({ error: 'Exam session not found.' });
+    if (attempt.status !== 'in_progress') {
+      return res.json({ status: attempt.status, locked: true });
+    }
+
+    const update = { updatedAt: new Date() };
+    if ([1, 2, 3, 4, 5].includes(Number(currentSection))) {
+      update.currentSection = Number(currentSection);
+    }
+    if (mcqAnswers && typeof mcqAnswers === 'object') {
+      update.mcqAnswers = mcqAnswers;
+    }
+    if (descriptiveAnswers && typeof descriptiveAnswers === 'object') {
+      const cleaned = {};
+      for (const q of DESCRIPTIVE_QUESTIONS) {
+        if (typeof descriptiveAnswers[q.id] === 'string') {
+          cleaned[q.id] = descriptiveAnswers[q.id].slice(0, 15000);
+        }
+      }
+      update.descriptiveAnswers = cleaned;
+    }
+    if (typeof finalAnswer === 'string') {
+      update.finalAnswer = finalAnswer.slice(0, 30000);
+    }
+
+    await col.updateOne({ _id: attempt._id }, { $set: update });
+    return res.json({
+      ok: true,
+      status: 'in_progress',
+      remainingSeconds: computeCloudRemaining(attempt)
+    });
+  } catch (err) {
+    console.error('Error in /api/cloud-exam/save-progress:', err);
+    return res.status(500).json({ error: 'Failed to save progress.' });
+  }
+});
+
+app.post('/api/cloud-exam/violation', async (req, res) => {
+  try {
+    const { sessionToken, reason } = req.body || {};
+    if (!sessionToken) return res.status(400).json({ error: 'Missing session token.' });
+
+    const db = getDB();
+    const col = db.collection('cloud_attempts');
+    const attempt = await col.findOne({ sessionToken });
+    if (!attempt) return res.status(404).json({ error: 'Exam session not found.' });
+
+    if (attempt.status === 'terminated') {
+      return res.json({
+        terminated: true,
+        violations: attempt.violations,
+        maxAllowed: MAX_ALLOWED_SWITCHES,
+        totalScore: 0
+      });
+    }
+    if (attempt.status === 'completed') {
+      return res.json({ terminated: false, alreadyCompleted: true });
+    }
+
+    const newViolations = (attempt.violations || 0) + 1;
+    const logEntry = {
+      count: newViolations,
+      reason: String(reason || 'Tab/Window switch detected').slice(0, 150),
+      timestamp: new Date()
+    };
+
+    const exceeded = newViolations > MAX_ALLOWED_SWITCHES;
+    const updateDoc = {
+      $set: { violations: newViolations, updatedAt: new Date() },
+      $push: { violationLogs: logEntry }
+    };
+
+    if (exceeded) {
+      updateDoc.$set.status = 'terminated';
+      updateDoc.$set.reviewStatus = 'terminated';
+      updateDoc.$set.cloudScore = 0;
+      updateDoc.$set.awsScore = 0;
+      updateDoc.$set.iamScore = 0;
+      updateDoc.$set.mcqScore = 0;
+      updateDoc.$set.descriptiveScore = 0;
+      updateDoc.$set.finalScore = 0;
+      updateDoc.$set.totalScore = 0;
+      updateDoc.$set.percentage = 0;
+      updateDoc.$set.terminatedReason = 'More than 3 tab/window switches detected in Proctor Mode';
+      updateDoc.$set.submittedAt = new Date();
+    }
+
+    await col.updateOne({ _id: attempt._id }, updateDoc);
+
+    return res.json({
+      terminated: exceeded,
+      violations: newViolations,
+      maxAllowed: MAX_ALLOWED_SWITCHES,
+      totalScore: exceeded ? 0 : undefined
+    });
+  } catch (err) {
+    console.error('Error in /api/cloud-exam/violation:', err);
+    return res.status(500).json({ error: 'Failed to record violation.' });
+  }
+});
+
+app.post('/api/cloud-exam/submit', async (req, res) => {
+  try {
+    const { sessionToken, mcqAnswers, descriptiveAnswers, finalAnswer, timeUp } = req.body || {};
+    if (!sessionToken) return res.status(400).json({ error: 'Missing session token.' });
+
+    const db = getDB();
+    const col = db.collection('cloud_attempts');
+    const attempt = await col.findOne({ sessionToken });
+    if (!attempt) return res.status(404).json({ error: 'Exam session not found.' });
+
+    if (attempt.status === 'terminated' || attempt.status === 'completed') {
+      return res.json({
+        studentName: attempt.studentName,
+        email: attempt.email,
+        status: attempt.status,
+        reviewStatus: attempt.reviewStatus || 'pending_review',
+        cloudScore: attempt.cloudScore || 0,
+        awsScore: attempt.awsScore || 0,
+        iamScore: attempt.iamScore || 0,
+        mcqScore: attempt.mcqScore || 0,
+        descriptiveScore: attempt.descriptiveScore,
+        finalScore: attempt.finalScore,
+        totalScore: attempt.totalScore,
+        maxTotalScore: CLOUD_MAX_TOTAL,
+        violations: attempt.violations || 0,
+        timeUp: Boolean(attempt.timeUp),
+        terminatedReason: attempt.terminatedReason || null,
+        submittedAt: attempt.submittedAt
+      });
+    }
+
+    const finalMcqs = mcqAnswers && typeof mcqAnswers === 'object' ? mcqAnswers : attempt.mcqAnswers || {};
+    const finalDescRaw = descriptiveAnswers && typeof descriptiveAnswers === 'object'
+      ? descriptiveAnswers
+      : attempt.descriptiveAnswers || {};
+    const finalDesc = {};
+    for (const q of DESCRIPTIVE_QUESTIONS) {
+      finalDesc[q.id] = typeof finalDescRaw[q.id] === 'string' ? finalDescRaw[q.id].slice(0, 15000) : '';
+    }
+    const finalMain = typeof finalAnswer === 'string'
+      ? finalAnswer.slice(0, 30000)
+      : attempt.finalAnswer || '';
+
+    const mcqScores = gradeCloudMcqs(finalMcqs);
+    const now = new Date();
+    const percentage = Number(((mcqScores.mcqTotal / CLOUD_MAX_TOTAL) * 100).toFixed(1));
+
+    await col.updateOne(
+      { _id: attempt._id },
+      {
+        $set: {
+          status: 'completed',
+          reviewStatus: 'pending_review',
+          mcqAnswers: finalMcqs,
+          descriptiveAnswers: finalDesc,
+          finalAnswer: finalMain,
+          cloudScore: mcqScores.cloudScore,
+          awsScore: mcqScores.awsScore,
+          iamScore: mcqScores.iamScore,
+          mcqScore: mcqScores.mcqTotal,
+          totalScore: mcqScores.mcqTotal, // Updates once trainer grades descriptive + final
+          percentage,
+          timeUp: Boolean(timeUp),
+          submittedAt: now,
+          updatedAt: now
+        }
+      }
+    );
+
+    return res.json({
+      studentName: attempt.studentName,
+      email: attempt.email,
+      status: 'completed',
+      reviewStatus: 'pending_review',
+      cloudScore: mcqScores.cloudScore,
+      awsScore: mcqScores.awsScore,
+      iamScore: mcqScores.iamScore,
+      mcqScore: mcqScores.mcqTotal,
+      descriptiveScore: null,
+      finalScore: null,
+      totalScore: mcqScores.mcqTotal,
+      maxTotalScore: CLOUD_MAX_TOTAL,
+      violations: attempt.violations || 0,
+      timeUp: Boolean(timeUp),
+      submittedAt: now
+    });
+  } catch (err) {
+    console.error('Error in /api/cloud-exam/submit:', err);
+    return res.status(500).json({ error: 'Failed to submit exam.' });
+  }
+});
+
 // ---------- Admin API ----------
 app.post('/api/admin/login', async (req, res) => {
   try {
@@ -723,6 +1135,325 @@ app.get('/api/admin/export-csv', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error('Error exporting CSV:', err);
     return res.status(500).json({ error: 'Failed to export CSV.' });
+  }
+});
+
+// ---------- Admin API (Exam Settings & Cloud/AWS/IAM Grading) ----------
+app.get('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    res.json(await getExamSettings());
+  } catch (err) {
+    console.error('Error loading settings:', err);
+    res.status(500).json({ error: 'Failed to load settings.' });
+  }
+});
+
+app.patch('/api/admin/settings', requireAdmin, async (req, res) => {
+  try {
+    const update = { updatedAt: new Date() };
+    if (typeof req.body?.grammarExamLocked === 'boolean') {
+      update.grammarExamLocked = req.body.grammarExamLocked;
+    }
+    if (typeof req.body?.grammarLockMessage === 'string' && req.body.grammarLockMessage.trim()) {
+      update.grammarLockMessage = req.body.grammarLockMessage.trim().slice(0, 120);
+    }
+    if (typeof req.body?.cloudExamLocked === 'boolean') {
+      update.cloudExamLocked = req.body.cloudExamLocked;
+    }
+    if (typeof req.body?.cloudLockMessage === 'string' && req.body.cloudLockMessage.trim()) {
+      update.cloudLockMessage = req.body.cloudLockMessage.trim().slice(0, 120);
+    }
+
+    const db = getDB();
+    await db.collection('exam_settings').updateOne(
+      { _id: 'config' },
+      { $set: update },
+      { upsert: true }
+    );
+    res.json(await getExamSettings());
+  } catch (err) {
+    console.error('Error updating settings:', err);
+    res.status(500).json({ error: 'Failed to update settings.' });
+  }
+});
+
+app.get('/api/admin/cloud-attempts', requireAdmin, async (req, res) => {
+  try {
+    const db = getDB();
+    const attempts = await db
+      .collection('cloud_attempts')
+      .find({}, { projection: { sessionToken: 0, mcqAnswers: 0, descriptiveAnswers: 0, finalAnswer: 0 } })
+      .sort({ updatedAt: -1 })
+      .toArray();
+
+    const finished = attempts.filter((a) => a.status === 'completed' || a.status === 'terminated');
+    const completedCount = attempts.filter((a) => a.status === 'completed').length;
+    const terminatedCount = attempts.filter((a) => a.status === 'terminated').length;
+    const pendingReviewCount = attempts.filter(
+      (a) => a.status === 'completed' && a.reviewStatus !== 'graded'
+    ).length;
+
+    const avgScore = finished.length
+      ? Number((finished.reduce((sum, a) => sum + (a.totalScore || 0), 0) / finished.length).toFixed(1))
+      : 0;
+    const highestScore = finished.length ? Math.max(...finished.map((a) => a.totalScore || 0)) : 0;
+
+    res.json({
+      stats: {
+        totalStudents: attempts.length,
+        completedCount,
+        terminatedCount,
+        pendingReviewCount,
+        avgScore,
+        highestScore,
+        maxTotalScore: CLOUD_MAX_TOTAL
+      },
+      attempts: attempts.map((a) => ({
+        id: a._id.toString(),
+        studentName: a.studentName,
+        email: a.email,
+        status: a.status,
+        reviewStatus: a.reviewStatus || 'pending_review',
+        cloudScore: a.cloudScore || 0,
+        awsScore: a.awsScore || 0,
+        iamScore: a.iamScore || 0,
+        mcqScore: a.mcqScore || 0,
+        descriptiveScore: a.descriptiveScore ?? null,
+        finalScore: a.finalScore ?? null,
+        totalScore: a.totalScore || 0,
+        maxTotalScore: CLOUD_MAX_TOTAL,
+        percentage: a.percentage || 0,
+        violations: a.violations || 0,
+        timeUp: Boolean(a.timeUp),
+        startedAt: a.startedAt,
+        submittedAt: a.submittedAt,
+        updatedAt: a.updatedAt
+      }))
+    });
+  } catch (err) {
+    console.error('Error in /api/admin/cloud-attempts:', err);
+    res.status(500).json({ error: 'Failed to load Cloud Exam attempts.' });
+  }
+});
+
+app.get('/api/admin/cloud-attempts/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid attempt ID.' });
+    }
+    const db = getDB();
+    const attempt = await db.collection('cloud_attempts').findOne({ _id: new ObjectId(req.params.id) });
+    if (!attempt) return res.status(404).json({ error: 'Student attempt not found.' });
+
+    const mcqBreakdown = ALL_MCQS.map((q, idx) => {
+      const raw = attempt.mcqAnswers?.[q.id];
+      let chosenLabels = [];
+      let isCorrect = false;
+      if (q.type === 'multi') {
+        const sel = Array.isArray(raw) ? [...new Set(raw.map(Number).filter(Number.isInteger))].sort((a, b) => a - b) : [];
+        chosenLabels = sel.map((i) => q.options[i]).filter(Boolean);
+        isCorrect = sel.length === q.correctIndices.length && sel.every((v, i) => v === q.correctIndices[i]);
+      } else {
+        const num = raw !== undefined && raw !== null && raw !== '' ? Number(raw) : NaN;
+        if (Number.isInteger(num) && q.options[num]) chosenLabels = [q.options[num]];
+        isCorrect = Number.isInteger(num) && num === q.correctIndices[0];
+      }
+      return {
+        number: idx + 1,
+        section: q.section,
+        type: q.type,
+        question: q.question,
+        studentAnswer: chosenLabels.join(' | ') || null,
+        correctAnswer: q.correctIndices.map((i) => q.options[i]).join(' | '),
+        isCorrect
+      };
+    });
+
+    const descriptiveItems = DESCRIPTIVE_QUESTIONS.map((q) => ({
+      id: q.id,
+      number: q.number,
+      title: q.title,
+      question: q.question,
+      maxMarks: q.maxMarks,
+      answer: attempt.descriptiveAnswers?.[q.id] || '',
+      assignedMarks: attempt.descriptiveMarksMap?.[q.id] ?? ''
+    }));
+
+    res.json({
+      id: attempt._id.toString(),
+      studentName: attempt.studentName,
+      email: attempt.email,
+      deviceInfo: attempt.deviceInfo || '',
+      status: attempt.status,
+      reviewStatus: attempt.reviewStatus || 'pending_review',
+      cloudScore: attempt.cloudScore || 0,
+      awsScore: attempt.awsScore || 0,
+      iamScore: attempt.iamScore || 0,
+      mcqScore: attempt.mcqScore || 0,
+      descriptiveScore: attempt.descriptiveScore ?? null,
+      finalScore: attempt.finalScore ?? null,
+      totalScore: attempt.totalScore || 0,
+      maxTotalScore: CLOUD_MAX_TOTAL,
+      percentage: attempt.percentage || 0,
+      trainerFeedback: attempt.trainerFeedback || '',
+      violations: attempt.violations || 0,
+      violationLogs: attempt.violationLogs || [],
+      timeUp: Boolean(attempt.timeUp),
+      terminatedReason: attempt.terminatedReason || null,
+      startedAt: attempt.startedAt,
+      submittedAt: attempt.submittedAt,
+      descriptiveItems,
+      finalQuestion: {
+        ...FINAL_MAIN_QUESTION,
+        answer: attempt.finalAnswer || '',
+        assignedMarks: attempt.finalScore ?? ''
+      },
+      mcqBreakdown
+    });
+  } catch (err) {
+    console.error('Error in /api/admin/cloud-attempts/:id:', err);
+    res.status(500).json({ error: 'Failed to load Cloud Exam attempt details.' });
+  }
+});
+
+app.patch('/api/admin/cloud-attempts/:id/grade', requireAdmin, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid attempt ID.' });
+    }
+    const db = getDB();
+    const col = db.collection('cloud_attempts');
+    const attempt = await col.findOne({ _id: new ObjectId(req.params.id) });
+    if (!attempt) return res.status(404).json({ error: 'Student attempt not found.' });
+    if (attempt.status !== 'completed') {
+      return res.status(400).json({ error: 'Only completed exams can be graded by the Trainer.' });
+    }
+
+    const incomingDesc = req.body?.descriptiveMarksMap || {};
+    const descriptiveMarksMap = {};
+    let descriptiveScore = 0;
+
+    for (const q of DESCRIPTIVE_QUESTIONS) {
+      const val = Number(incomingDesc[q.id]);
+      if (!Number.isFinite(val) || val < 0 || val > q.maxMarks) {
+        return res.status(400).json({ error: `Marks for Question ${q.number} must be between 0 and ${q.maxMarks}.` });
+      }
+      const rounded = Math.round(val * 2) / 2;
+      descriptiveMarksMap[q.id] = rounded;
+      descriptiveScore += rounded;
+    }
+
+    const finalVal = Number(req.body?.finalScore);
+    if (!Number.isFinite(finalVal) || finalVal < 0 || finalVal > FINAL_MAIN_QUESTION.maxMarks) {
+      return res.status(400).json({ error: `Final Question marks must be between 0 and ${FINAL_MAIN_QUESTION.maxMarks}.` });
+    }
+    const finalScore = Math.round(finalVal * 2) / 2;
+    const trainerFeedback = String(req.body?.trainerFeedback || '').slice(0, 2000);
+
+    const totalScore = Number(((attempt.mcqScore || 0) + descriptiveScore + finalScore).toFixed(1));
+    const percentage = Number(((totalScore / CLOUD_MAX_TOTAL) * 100).toFixed(1));
+
+    await col.updateOne(
+      { _id: attempt._id },
+      {
+        $set: {
+          descriptiveMarksMap,
+          descriptiveScore,
+          finalScore,
+          totalScore,
+          percentage,
+          trainerFeedback,
+          reviewStatus: 'graded',
+          gradedAt: new Date(),
+          updatedAt: new Date()
+        }
+      }
+    );
+
+    res.json({
+      ok: true,
+      reviewStatus: 'graded',
+      descriptiveScore,
+      finalScore,
+      totalScore,
+      percentage
+    });
+  } catch (err) {
+    console.error('Error grading Cloud Exam attempt:', err);
+    res.status(500).json({ error: 'Failed to save Trainer marks.' });
+  }
+});
+
+app.delete('/api/admin/cloud-attempts/:id', requireAdmin, async (req, res) => {
+  try {
+    if (!ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid attempt ID.' });
+    }
+    const db = getDB();
+    const result = await db.collection('cloud_attempts').deleteOne({ _id: new ObjectId(req.params.id) });
+    if (!result.deletedCount) {
+      return res.status(404).json({ error: 'Attempt not found.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Error deleting Cloud attempt:', err);
+    res.status(500).json({ error: 'Failed to delete attempt.' });
+  }
+});
+
+app.get('/api/admin/cloud-export-csv', requireAdmin, async (req, res) => {
+  try {
+    const db = getDB();
+    const attempts = await db.collection('cloud_attempts').find({}).sort({ updatedAt: -1 }).toArray();
+
+    const csvEscape = (val) => {
+      let s = String(val ?? '');
+      if (/^[=+\-@]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      'Student Name',
+      'Email',
+      'Status',
+      'Review Status',
+      'Cloud MCQ (/10)',
+      'AWS Intro MCQ (/10)',
+      'IAM MCQ (/20)',
+      'MCQ Total (/40)',
+      '5x5 Descriptive (/25)',
+      'Final 25-Mark (/25)',
+      'Total Marks (/90)',
+      'Percentage (%)',
+      'Tab Switches',
+      'Auto-Submitted TimeUp',
+      'Submitted At'
+    ];
+
+    const rows = attempts.map((a) => [
+      a.studentName,
+      a.email,
+      a.status,
+      a.reviewStatus || 'pending_review',
+      a.cloudScore || 0,
+      a.awsScore || 0,
+      a.iamScore || 0,
+      a.mcqScore || 0,
+      a.descriptiveScore ?? 'Pending',
+      a.finalScore ?? 'Pending',
+      a.totalScore || 0,
+      a.percentage || 0,
+      a.violations || 0,
+      a.timeUp ? 'Yes' : 'No',
+      a.submittedAt ? new Date(a.submittedAt).toISOString() : ''
+    ].map(csvEscape).join(','));
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="cloud-aws-iam-exam-marks.csv"');
+    res.send([headers.map(csvEscape).join(','), ...rows].join('\r\n'));
+  } catch (err) {
+    console.error('Error exporting Cloud CSV:', err);
+    res.status(500).json({ error: 'Failed to export CSV.' });
   }
 });
 

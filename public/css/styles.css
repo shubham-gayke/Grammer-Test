@@ -182,7 +182,8 @@ textarea {
   background: #f8fafc;
 }
 
-.option-card input[type="radio"] {
+.option-card input[type="radio"],
+.option-card input[type="checkbox"] {
   width: 1.25rem;
   height: 1.25rem;
   flex-shrink: 0;
@@ -190,7 +191,7 @@ textarea {
   margin: 0;
 }
 
-.option-card:has(input[type="radio"]:checked) {
+.option-card:has(input:checked) {
   border-color: var(--brand-primary);
   background: #eef2ff;
   font-weight: 600;
@@ -238,8 +239,8 @@ body.proctor-locked {
   -webkit-touch-callout: none;
 }
 
-/* Allow typing & cursor selection only inside essay textarea while still blocking copy/paste via JS */
-body.proctor-locked textarea#linux-essay {
+/* Allow typing & cursor selection only inside answer textareas while still blocking copy/paste via JS */
+body.proctor-locked textarea {
   user-select: text;
   -webkit-user-select: text;
 }

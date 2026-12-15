@@ -19,8 +19,28 @@
     <p class="mb-0 text-light" data-shield-msg>Screenshots are prohibited during this examination.</p>
   </div>
 
+  <!-- ==================== LOCKED EXAM VIEW ==================== -->
+  <main id="exam-locked-view" class="container py-5 d-none">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <div class="glass-card p-4 p-md-5 text-center border-danger-subtle">
+          <i class="bi bi-lock-fill text-danger display-2 mb-3" aria-hidden="true"></i>
+          <h1 id="lock-message-heading" class="display-6 fw-bold text-danger mb-2">Exam End !</h1>
+          <p class="text-secondary mb-4">
+            The English Grammar &amp; Linux Examination is now closed and locked by the Trainer. New submissions are no longer accepted.
+          </p>
+          <div class="d-flex justify-content-center gap-2 flex-wrap">
+            <a href="/admin" class="btn btn-outline-secondary">
+              <i class="bi bi-person-lock me-1" aria-hidden="true"></i> Admin Portal
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
   <!-- ==================== VIEW 1: ENTRY PAGE ==================== -->
-  <main id="entry-view" class="container py-4 py-md-5">
+  <main id="entry-view" class="container py-4 py-md-5 d-none">
     <div class="row justify-content-center">
       <div class="col-12 col-md-10 col-lg-7">
         <div class="glass-card p-3 p-sm-4 p-md-5">

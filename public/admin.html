@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Admin Portal &bull; Grammar &amp; Linux Exam</title>
+  <title>Admin &amp; Trainer Portal &bull; Exam Suite</title>
   <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
   <link rel="stylesheet" href="/css/styles.css">
@@ -16,13 +16,13 @@
         <div class="glass-card p-4 p-md-5">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <span class="badge text-bg-dark px-3 py-2">
-              <i class="bi bi-shield-lock me-1" aria-hidden="true"></i> Admin Portal
+              <i class="bi bi-shield-lock me-1" aria-hidden="true"></i> Trainer / Admin Portal
             </span>
-            <a href="/" class="btn btn-sm btn-outline-secondary">Exam Page</a>
+            <a href="/cloud-exam" class="btn btn-sm btn-outline-primary">Cloud Exam</a>
           </div>
 
           <h1 class="h3 fw-bold mb-1">Administrator Sign In</h1>
-          <p class="text-secondary small mb-4">Sign in with your seeded admin credentials to view student marks and proctor logs.</p>
+          <p class="text-secondary small mb-4">Sign in with your seeded admin credentials to manage exams, view marks, and grade written answers.</p>
 
           <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
 
@@ -93,17 +93,17 @@
     <header class="exam-topbar">
       <div class="container d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div>
-          <div class="small text-info fw-semibold">Grammar &amp; Linux Assessment</div>
-          <h1 class="h5 fw-bold mb-0">Admin Marks Dashboard</h1>
+          <div class="small text-info fw-semibold">Trainer Evaluation &amp; Marks Suite</div>
+          <h1 class="h5 fw-bold mb-0">Admin Dashboard</h1>
         </div>
         <div class="d-flex align-items-center gap-2 flex-wrap">
           <button id="refresh-btn" type="button" class="btn btn-sm btn-outline-light">
             <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i> Refresh
           </button>
-          <a href="/api/admin/export-csv" class="btn btn-sm btn-success">
+          <a id="export-csv-link" href="/api/admin/cloud-export-csv" class="btn btn-sm btn-success">
             <i class="bi bi-download me-1" aria-hidden="true"></i> Export CSV
           </a>
-          <a href="/" class="btn btn-sm btn-outline-info">Exam View</a>
+          <a href="/cloud-exam" class="btn btn-sm btn-outline-info">Open Cloud Exam</a>
           <button id="logout-btn" type="button" class="btn btn-sm btn-danger">
             <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i> Logout
           </button>
@@ -112,6 +112,32 @@
     </header>
 
     <main class="container py-4">
+      <!-- Exam Lock Controls -->
+      <div class="glass-card p-3 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-semibold small">Grammar &amp; Linux Exam (<code>/</code>):</span>
+            <span id="grammar-lock-badge" class="badge text-bg-danger">Locked: Exam End !</span>
+            <button id="toggle-grammar-lock-btn" type="button" class="btn btn-sm btn-outline-secondary">Unlock</button>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="fw-semibold small">Cloud, AWS &amp; IAM Exam (<code>/cloud-exam</code>):</span>
+            <span id="cloud-lock-badge" class="badge text-bg-success">Active</span>
+            <button id="toggle-cloud-lock-btn" type="button" class="btn btn-sm btn-outline-danger">Lock (Exam End !)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Exam Tabs -->
+      <div class="d-flex gap-2 flex-wrap mb-3" role="tablist" aria-label="Select examination">
+        <button id="tab-cloud" type="button" class="btn btn-primary fw-semibold" role="tab" aria-selected="true">
+          <i class="bi bi-cloud-check-fill me-1" aria-hidden="true"></i> Cloud, AWS &amp; IAM Exam (90 Marks)
+        </button>
+        <button id="tab-grammar" type="button" class="btn btn-outline-secondary fw-semibold" role="tab" aria-selected="false">
+          <i class="bi bi-journal-check me-1" aria-hidden="true"></i> Grammar &amp; Linux Exam (65 Marks)
+        </button>
+      </div>
+
       <!-- KPI Cards -->
       <div class="row g-3 mb-4">
         <div class="col-6 col-md-3">
@@ -122,14 +148,14 @@
         </div>
         <div class="col-6 col-md-3">
           <div class="glass-card p-3 h-100">
-            <div class="small text-secondary fw-semibold">Completed</div>
+            <div class="small text-secondary fw-semibold" id="stat-label-2">Completed / Graded</div>
             <div class="h3 fw-bold text-success mb-0 mt-1" id="stat-completed">0</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
           <div class="glass-card p-3 h-100">
-            <div class="small text-secondary fw-semibold">Terminated (0 Marks)</div>
-            <div class="h3 fw-bold text-danger mb-0 mt-1" id="stat-terminated">0</div>
+            <div class="small text-secondary fw-semibold" id="stat-label-3">Pending Review / Terminated</div>
+            <div class="h3 fw-bold text-warning mb-0 mt-1" id="stat-terminated">0</div>
           </div>
         </div>
         <div class="col-6 col-md-3">
@@ -151,7 +177,9 @@
             <div class="col-12 col-md-4">
               <label for="status-filter" class="form-label small fw-semibold mb-1">Filter by Status</label>
               <select id="status-filter" class="form-select">
-                <option value="all">All Statuses</option>
+                <option value="all">All Records</option>
+                <option value="pending_review">Pending Trainer Review</option>
+                <option value="graded">Graded</option>
                 <option value="completed">Completed</option>
                 <option value="terminated">Terminated (Proctor 0 Marks)</option>
                 <option value="in_progress">In Progress</option>
@@ -167,26 +195,13 @@
       <!-- Responsive Student Marks Table -->
       <div class="glass-card p-2 p-md-3">
         <div class="d-flex justify-content-between align-items-center px-2 pb-2">
-          <h2 id="marks-table-caption" class="h6 fw-bold mb-0">Student Marks &amp; Proctor Summary</h2>
+          <h2 id="marks-table-caption" class="h6 fw-bold mb-0">Student Marks &amp; Trainer Grading</h2>
           <span class="small text-secondary" id="visible-count-label">0 records</span>
         </div>
 
         <div tabindex="0" role="region" aria-labelledby="marks-table-caption" class="table-wrapper">
           <table class="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">Student</th>
-                <th scope="col">Email</th>
-                <th scope="col">Status</th>
-                <th scope="col">Tenses (/25)</th>
-                <th scope="col">Voice (/20)</th>
-                <th scope="col">Linux (/20)</th>
-                <th scope="col">Total (/65)</th>
-                <th scope="col">Switches</th>
-                <th scope="col">Submitted</th>
-                <th scope="col">Actions</th>
-              </tr>
-            </thead>
+            <thead id="attempts-thead"></thead>
             <tbody id="attempts-tbody">
               <tr>
                 <td colspan="10" class="text-center py-4 text-secondary">Loading student marks...</td>
@@ -198,7 +213,7 @@
     </main>
   </div>
 
-  <!-- ==================== DETAIL DIALOG ==================== -->
+  <!-- ==================== DETAIL & GRADING DIALOG ==================== -->
   <dialog id="detail-dialog" class="app-dialog wide-dialog" aria-labelledby="detail-title">
     <div class="p-3 p-md-4">
       <div class="d-flex justify-content-between align-items-start gap-2 border-bottom pb-3 mb-3">
@@ -213,7 +228,7 @@
         </form>
       </div>
 
-      <div id="detail-body" class="overflow-auto" style="max-height: 70dvh;"></div>
+      <div id="detail-body" class="overflow-auto" style="max-height: 74dvh;"></div>
     </div>
   </dialog>
 
