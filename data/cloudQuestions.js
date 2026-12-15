@@ -577,13 +577,41 @@ const DESCRIPTIVE_QUESTIONS = [
 const FINAL_MAIN_QUESTION = {
   id: 'final25',
   maxMarks: 25,
-  title: 'Final Main Question (Most Important — 25 Marks)',
+  title: 'Scenario Based AWS IAM Question (Most Important — 25 Marks)',
   question:
-    'A company is launching a new web application on AWS with 30 Developers, 10 Testers, and 5 Senior Admins.\n\n' +
-    'Write a complete, detailed answer in your own words covering:\n' +
-    '1. Why the company should choose AWS Cloud over buying physical on-premises servers (cover Scalability, Regions, Availability Zones, and Cloud disadvantages to watch out for).\n' +
-    '2. How you will set up secure access using AWS IAM Users, IAM Groups, MFA, and Root Account protection (explain how you would give S3FullAccess to all 30 Developers cleanly).\n' +
-    '3. Which types of IAM Policies (AWS Managed, Customer Managed, Inline) you would use for Developers, Testers, and Admins, and write/explain an example JSON policy structure (Version, Statement, Effect, Action, Resource).'
+    'Scenario Based AWS IAM Question\n\n' +
+    'Suppose there is a company with a total of 40 employees, divided into three different teams:\n\n' +
+    '20 Developers\n' +
+    '10 Cloud Engineers\n' +
+    '10 DevOps Engineers\n\n' +
+    'As an AWS Administrator, I want to provide different AWS permissions to each team based on their roles and responsibilities.\n\n' +
+    'For example, I want to assign the following five AWS IAM policies to each group:\n\n' +
+    '1. Developers (20 users)\n' +
+    'AmazonS3FullAccess\n' +
+    'AmazonEC2FullAccess\n' +
+    'AWSLambdaFullAccess\n' +
+    'AmazonDynamoDBFullAccess\n' +
+    'CloudWatchFullAccess\n\n' +
+    '2. Cloud Engineers (10 users)\n' +
+    'AmazonVPCFullAccess\n' +
+    'AmazonEC2FullAccess\n' +
+    'AmazonS3FullAccess\n' +
+    'IAMReadOnlyAccess\n' +
+    'CloudWatchFullAccess\n\n' +
+    '3. DevOps Engineers (10 users)\n' +
+    'AmazonEKSClusterPolicy\n' +
+    'AmazonEC2FullAccess\n' +
+    'AmazonS3FullAccess\n' +
+    'CloudWatchFullAccess\n' +
+    'AWSCodeDeployFullAccess\n\n' +
+    'Questions\n\n' +
+    '1. How would you create these 40 IAM users in the AWS Management Console?\n' +
+    '2. How would you create three separate IAM groups: Developers, Cloud Engineers, and DevOps Engineers?\n' +
+    '3. How would you attach the required five IAM policies to each group?\n' +
+    '4. How would you add the respective users to their corresponding groups?\n' +
+    '5. How would you verify that all users have received the correct permissions?\n' +
+    '6. Can you explain the complete process step by step through the AWS Management Console?\n\n' +
+    'Expected Answer: Provide a practical, step by step solution explaining which options to select in the AWS Console, where to navigate, and how to configure everything correctly.'
 };
 
 function gradeCloudMcqs(mcqAnswers = {}) {
